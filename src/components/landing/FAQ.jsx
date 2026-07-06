@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'Do I need to create an account?',
-    a: 'No sign-up is required to upload. Just fill in your name and phone number so we can reach you if there is a question about your order.',
+    a: 'No sign-up is required to upload. Just choose your files and submit — that\u2019s the whole process.',
   },
   {
     q: 'How do I know my upload worked?',

@@ -6,8 +6,7 @@ import { STORAGE_BUCKET, UPLOAD_STATUS } from '../config/constants.js';
  * pagination applied server-side via PostgREST query params.
  *
  * @param {object} opts
- * @param {string} [opts.searchTerm] - matches job id, customer name, phone, or filename
- * @param {string} [opts.category]
+ * @param {string} [opts.searchTerm] - matches job id or filename
  * @param {string} [opts.status]
  * @param {string} [opts.dateFrom] - ISO date, inclusive
  * @param {string} [opts.dateTo] - ISO date, inclusive
@@ -18,7 +17,6 @@ import { STORAGE_BUCKET, UPLOAD_STATUS } from '../config/constants.js';
 export async function fetchUploads(opts = {}) {
   const {
     searchTerm = '',
-    category = '',
     status = '',
     dateFrom = '',
     dateTo = '',
@@ -31,11 +29,8 @@ export async function fetchUploads(opts = {}) {
 
   if (searchTerm) {
     const term = searchTerm.trim();
-    query = query.or(
-      `job_id.ilike.%${term}%,customer_name.ilike.%${term}%,phone.ilike.%${term}%,original_filename.ilike.%${term}%`
-    );
+    query = query.or(`job_id.ilike.%${term}%,original_filename.ilike.%${term}%`);
   }
-  if (category) query = query.eq('category', category);
   if (status) query = query.eq('status', status);
   if (dateFrom) query = query.gte('uploaded_at', dateFrom);
   if (dateTo) query = query.lte('uploaded_at', dateTo);
@@ -108,20 +103,21 @@ export async function logActivity(uploadId, action, details = {}) {
   });
 }
 
-/** CRUD helpers for the categories admin screen. */
-export async function fetchAllCategories() {
-  const { data, error } = await supabase.from('categories').select('*').order('sort_order');
-  if (error) throw error;
-  return data;
-}
-
-export async function upsertCategory(category) {
-  const { data, error } = await supabase.from('categories').upsert(category).select().single();
-  if (error) throw error;
-  return data;
-}
-
-export async function deleteCategory(id) {
-  const { error } = await supabase.from('categories').delete().eq('id', id);
-  if (error) throw error;
+/**
+ * Forces a browser download of an upload for the signed-in admin —
+ * this is the only path any file's bytes ever leave Storage through,
+ * and it is gated entirely behind the admin session + RLS.
+ */
+export async function downloadUpload(upload) {
+  const url = await getSignedUrl(upload.storage_path, 120);
+  const response = await fetch(url);
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = upload.original_filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
 }

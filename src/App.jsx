@@ -6,7 +6,6 @@ import TrackStatusPage from './pages/TrackStatusPage.jsx';
 import AdminLoginPage from './pages/AdminLoginPage.jsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import AdminUploadsPage from './pages/AdminUploadsPage.jsx';
-import AdminCategoriesPage from './pages/AdminCategoriesPage.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import RequireAdmin from './components/admin/RequireAdmin.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -33,7 +32,6 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="uploads" element={<AdminUploadsPage />} />
-        <Route path="categories" element={<AdminCategoriesPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

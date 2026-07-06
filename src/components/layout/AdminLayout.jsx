@@ -6,7 +6,6 @@ import { signOut } from '../../services/authService.js';
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
   { to: '/admin/uploads', label: 'Uploads', icon: '🗂️' },
-  { to: '/admin/categories', label: 'Categories', icon: '🏷️' },
 ];
 
 export default function AdminLayout() {

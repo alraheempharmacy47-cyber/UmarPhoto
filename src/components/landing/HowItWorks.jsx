@@ -1,6 +1,6 @@
 const STEPS = [
   { n: '01', title: 'Choose your files', desc: 'Drag and drop, or tap to browse — PDF, JPG, PNG, WEBP, DOC, DOCX, or ZIP.' },
-  { n: '02', title: 'Add your details', desc: 'Your name, phone number, and what you need printed.' },
+  { n: '02', title: 'Submit — that\u2019s it', desc: 'No form, no account. One tap sends your files straight to our counter.' },
   { n: '03', title: 'Get your job ID', desc: 'A confirmation screen shows your unique job ID and upload time.' },
   { n: '04', title: 'Visit or call the shop', desc: 'We print it, and everything is wiped from our system 24 hours later.' },
 ];

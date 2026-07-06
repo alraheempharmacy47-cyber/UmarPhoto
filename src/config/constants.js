@@ -5,9 +5,9 @@
 export const COMPANY = {
   name: 'UMER ENTERPRISES',
   tagline: 'Upload it once. We handle the rest.',
-  supportPhone: '+92 300 1234567',
+  supportPhone: '+92 313 05055898',
   supportEmail: 'support@umerenterprises.com',
-  address: 'Mandian Road, Abbottabad, KPK, Pakistan',
+  address: 'Inside Ayub Medical Complex, Abbottabad, KPK, Pakistan',
   qrTarget: 'https://upload.umerenterprises.com',
 };
 
@@ -28,16 +28,6 @@ export const ALLOWED_TYPES = {
 
 export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
 export const MAX_FILES_PER_UPLOAD = 10;
-
-export const CATEGORIES_FALLBACK = [
-  'Photocopy',
-  'Color Print',
-  'Black & White Print',
-  'Spiral Binding',
-  'Lamination',
-  'Passport Photos',
-  'Other',
-];
 
 export const UPLOAD_STATUS = {
   RECEIVED: 'received',

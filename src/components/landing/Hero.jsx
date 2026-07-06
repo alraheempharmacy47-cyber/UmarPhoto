@@ -68,7 +68,6 @@ function DocketPreview() {
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>Job ID — save this to track your order</p>
 
       <DocketRow label="File" value="brochure_final.pdf" />
-      <DocketRow label="Category" value="Color Print" />
       <DocketRow label="Expires" value="in 23h 58m" />
 
       <div

@@ -68,7 +68,6 @@ export default function TrackStatusPage() {
               <StatusBadge status={result.status} />
             </div>
             <Row label="File" value={result.original_filename} />
-            <Row label="Category" value={result.category} />
             <Row label="Uploaded" value={formatDateTime(result.uploaded_at)} />
             <Row label="Expiry" value={formatCountdown(result.expires_at)} />
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 16 }}>

@@ -2,13 +2,14 @@ import { useEffect, useState, useCallback } from 'react';
 import PreviewModal from '../components/admin/PreviewModal.jsx';
 import {
   fetchUploads,
-  getSignedUrl,
   markAsPrinted,
   renameUpload,
   deleteUpload,
+  downloadUpload,
+  getSignedUrl,
 } from '../services/adminService.js';
 import { formatBytes, formatDateTime, formatCountdown } from '../utils/formatters.js';
-import { CATEGORIES_FALLBACK, UPLOAD_STATUS } from '../config/constants.js';
+import { UPLOAD_STATUS } from '../config/constants.js';
 
 const PAGE_SIZE = 15;
 
@@ -17,7 +18,6 @@ export default function AdminUploadsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
-  const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState({ column: 'uploaded_at', ascending: false });
   const [loading, setLoading] = useState(false);
@@ -26,11 +26,12 @@ export default function AdminUploadsPage() {
   const [renameValue, setRenameValue] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [toast, setToast] = useState('');
+  const [downloadingId, setDownloadingId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { rows, total } = await fetchUploads({ searchTerm, category, status, sort, page, pageSize: PAGE_SIZE });
+      const { rows, total } = await fetchUploads({ searchTerm, status, sort, page, pageSize: PAGE_SIZE });
       setRows(rows);
       setTotal(total);
     } catch {
@@ -38,10 +39,10 @@ export default function AdminUploadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, category, status, sort, page]);
+  }, [searchTerm, status, sort, page]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(0); }, [searchTerm, category, status]);
+  useEffect(() => { setPage(0); }, [searchTerm, status]);
 
   function toggleSort(column) {
     setSort((s) => (s.column === column ? { column, ascending: !s.ascending } : { column, ascending: true }));
@@ -60,6 +61,17 @@ export default function AdminUploadsPage() {
       load();
     } catch {
       setToast('Could not open file for printing.');
+    }
+  }
+
+  async function handleDownload(upload) {
+    setDownloadingId(upload.id);
+    try {
+      await downloadUpload(upload);
+    } catch {
+      setToast('Could not download this file.');
+    } finally {
+      setDownloadingId(null);
     }
   }
 
@@ -86,19 +98,15 @@ export default function AdminUploadsPage() {
   return (
     <div>
       <h1 style={{ fontSize: 26, marginBottom: 4 }}>Uploads</h1>
-      <p style={{ marginBottom: 24 }}>Search, preview, print, or remove customer submissions.</p>
+      <p style={{ marginBottom: 24 }}>Search, preview, download, print, or remove customer submissions. Only admins can see or open these files.</p>
 
       <div className="glass-card" style={{ padding: 18, marginBottom: 18, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <input
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search by job ID, name, phone, or filename"
+          placeholder="Search by job ID or filename"
           style={{ ...filterInput, flex: '2 1 240px' }}
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ ...filterInput, flex: '1 1 140px' }}>
-          <option value="">All categories</option>
-          {CATEGORIES_FALLBACK.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...filterInput, flex: '1 1 140px' }}>
           <option value="">All statuses</option>
           {Object.values(UPLOAD_STATUS).map((s) => <option key={s} value={s}>{s}</option>)}
@@ -112,9 +120,7 @@ export default function AdminUploadsPage() {
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--surface-border)' }}>
               <Th label="Job ID" onClick={() => toggleSort('job_id')} />
-              <Th label="Customer" onClick={() => toggleSort('customer_name')} />
               <Th label="File" />
-              <Th label="Category" onClick={() => toggleSort('category')} />
               <Th label="Size" onClick={() => toggleSort('size_bytes')} />
               <Th label="Uploaded" onClick={() => toggleSort('uploaded_at')} />
               <Th label="Expires" />
@@ -124,15 +130,14 @@ export default function AdminUploadsPage() {
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={9} style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Loading…</td></tr>
+              <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>Loading…</td></tr>
             )}
             {!loading && rows.length === 0 && (
-              <tr><td colSpan={9} style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>No uploads match these filters.</td></tr>
+              <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>No uploads match these filters.</td></tr>
             )}
             {rows.map((row) => (
               <tr key={row.id} style={{ borderBottom: '1px solid var(--surface-border)' }}>
                 <td style={tdStyle}><span style={{ fontFamily: 'var(--font-mono)' }}>{row.job_id}</span></td>
-                <td style={tdStyle}>{row.customer_name}<br /><span style={{ color: 'var(--text-muted)' }}>{row.phone}</span></td>
                 <td style={tdStyle}>
                   {renamingId === row.id ? (
                     <input
@@ -147,13 +152,15 @@ export default function AdminUploadsPage() {
                     row.original_filename
                   )}
                 </td>
-                <td style={tdStyle}>{row.category}</td>
                 <td style={tdStyle}>{formatBytes(row.size_bytes)}</td>
                 <td style={tdStyle}>{formatDateTime(row.uploaded_at)}</td>
                 <td style={tdStyle}>{formatCountdown(row.expires_at)}</td>
                 <td style={tdStyle}><StatusBadge status={row.status} /></td>
                 <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                   <button className="btn btn-ghost btn-sm" onClick={() => setPreviewItem(row)}>Preview</button>{' '}
+                  <button className="btn btn-ghost btn-sm" disabled={downloadingId === row.id} onClick={() => handleDownload(row)}>
+                    {downloadingId === row.id ? 'Downloading…' : 'Download'}
+                  </button>{' '}
                   <button className="btn btn-ghost btn-sm" onClick={() => { setRenamingId(row.id); setRenameValue(row.original_filename); }}>Rename</button>{' '}
                   <button className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(row)}>Delete</button>
                 </td>

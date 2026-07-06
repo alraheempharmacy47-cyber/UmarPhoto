@@ -10,7 +10,7 @@ import { STORAGE_BUCKET, FILE_TTL_HOURS, UPLOAD_STATUS } from '../config/constan
  * progress events we hit the Storage REST endpoint directly).
  *
  * @param {File} file
- * @param {{customerName: string, phone: string, category: string, remarks: string, jobId: string}} meta
+ * @param {{jobId: string}} meta
  * @param {(percent: number, loadedBytes: number, totalBytes: number) => void} onProgress
  * @param {AbortSignal} signal - used to support "Cancel Upload"
  */
@@ -60,10 +60,6 @@ export async function uploadFile(file, meta, onProgress, signal) {
     .from('uploads')
     .insert({
       job_id: meta.jobId,
-      customer_name: meta.customerName,
-      phone: meta.phone,
-      category: meta.category,
-      remarks: meta.remarks || null,
       original_filename: file.name,
       stored_filename: storedFilename,
       storage_path: storagePath,
@@ -94,17 +90,6 @@ export async function reserveJobId() {
   return formatJobId(data);
 }
 
-/** Fetches the active list of categories customers can choose from. */
-export async function fetchCategories() {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, name')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
-  if (error) throw error;
-  return data;
-}
-
 /**
  * Looks up the public-safe status of a single job the customer just submitted.
  * Only returns fields relevant to the confirmation screen — never a file URL,
@@ -113,7 +98,7 @@ export async function fetchCategories() {
 export async function fetchJobStatus(jobId) {
   const { data, error } = await supabase
     .from('uploads')
-    .select('job_id, status, uploaded_at, expires_at, original_filename, category')
+    .select('job_id, status, uploaded_at, expires_at, original_filename')
     .eq('job_id', jobId)
     .single();
   if (error) throw error;
